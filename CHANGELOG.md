@@ -3,6 +3,7 @@
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
 ## 1.0.1
+
 - Add release automation: pushing a version tag creates the GitHub release with a `.skill` file and can publish to npm.
 - Add `npm version` support that dates the changelog section for you.
 - Add screenshots of the template, animations, icons and wallpapers to the README.

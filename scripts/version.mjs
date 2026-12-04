@@ -25,8 +25,8 @@ for (const file of manifests) {
 
 if (!check) {
   const log = readFileSync('CHANGELOG.md', 'utf8')
-  if (/^## Unreleased\s*$/m.test(log)) {
-    writeFileSync('CHANGELOG.md', log.replace(/^## Unreleased\s*$/m, `## ${version}`))
+  if (/^## Unreleased[ \t]*$/m.test(log)) {
+    writeFileSync('CHANGELOG.md', log.replace(/^## Unreleased[ \t]*$/m, `## ${version}`))
     console.log(`CHANGELOG.md: Unreleased → ${version}`)
   } else if (!new RegExp(`^## ${version.replace(/\./g, '\\.')}\\s*$`, 'm').test(log)) {
     console.error(`CHANGELOG.md has no "## Unreleased" or "## ${version}" section. Add release notes first.`)
