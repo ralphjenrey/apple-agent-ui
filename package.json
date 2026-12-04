@@ -1,6 +1,6 @@
 {
   "name": "apple-agent-ui",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "An agent skill for Claude and OpenAI Codex that builds AI agent and chat interfaces in Apple’s Liquid Glass style.",
   "type": "module",
   "bin": {
