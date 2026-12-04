@@ -1,0 +1,493 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>iOS animations</title><style>
+/* Apple-style agent UI: design tokens (Liquid Glass era)
+   Light + dark. Dark applies via system preference unless data-theme="light",
+   or forced with data-theme="dark". Flat fallback: data-material="flat". */
+
+:root {
+  /* Type */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, "Helvetica Neue", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-caption: 12px; --fs-small: 13px; --fs-body: 15px; --fs-title3: 17px; --fs-title1: 28px; --fs-hero: 34px;
+
+  /* Color: light */
+  --bg: #f2f2f7;
+  --surface: #ffffff;                  /* opaque fallback for glass */
+  --surface-2: #f2f2f7;
+  --fill: rgba(120,120,128,0.14);      /* chips on content, hover, inset code */
+  --fill-strong: rgba(120,120,128,0.22);
+  --label: #000000;
+  --label-2: rgba(60,60,67,0.62);
+  --label-3: rgba(60,60,67,0.32);
+  --separator: rgba(60,60,67,0.16);
+  --accent: #007aff;
+  --accent-ink: #ffffff;
+  --green: #34c759; --orange: #ff9500; --red: #ff3b30;
+  --scrim: rgba(0,0,0,0.28);
+
+  /* Liquid Glass */
+  --glass: rgba(255,255,255,0.42);         /* regular: toolbar buttons, composer, cards */
+  --glass-strong: rgba(255,255,255,0.68);  /* sheets, sidebar, popovers: more legibility */
+  --glass-edge: rgba(255,255,255,0.90);    /* specular highlight along the top edge */
+  --glass-rim: rgba(255,255,255,0.40);     /* hairline rim around the whole shape */
+  --glass-shadow: 0 10px 30px rgba(40,60,120,0.14), 0 1px 3px rgba(0,0,0,0.06);
+  --glass-blur: blur(26px) saturate(180%);
+  /* Ambient wallpaper blobs (glass needs something to refract) */
+  --a1: rgba(10,132,255,0.36); --a2: rgba(191,90,242,0.26); --a3: rgba(48,209,200,0.28);
+
+  /* Shape: glass likes capsules and large concentric radii */
+  --r-control: 12px; --r-card: 22px; --r-bubble: 22px; --r-sheet: 34px; --r-pill: 999px;
+
+  /* Space (4pt grid) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --t-fast: 150ms; --t-med: 250ms; --t-sheet: 450ms;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+    --fill: rgba(120,120,128,0.26); --fill-strong: rgba(120,120,128,0.38);
+    --label: #ffffff; --label-2: rgba(235,235,245,0.62); --label-3: rgba(235,235,245,0.32);
+    --separator: rgba(255,255,255,0.12);
+    --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a;
+    --scrim: rgba(0,0,0,0.55);
+    --glass: rgba(70,70,78,0.34); --glass-strong: rgba(44,44,52,0.70);
+    --glass-edge: rgba(255,255,255,0.26); --glass-rim: rgba(255,255,255,0.08);
+    --glass-shadow: 0 10px 34px rgba(0,0,0,0.55);
+    --a1: rgba(10,132,255,0.30); --a2: rgba(191,90,242,0.22); --a3: rgba(48,209,200,0.16);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+  --fill: rgba(120,120,128,0.26); --fill-strong: rgba(120,120,128,0.38);
+  --label: #ffffff; --label-2: rgba(235,235,245,0.62); --label-3: rgba(235,235,245,0.32);
+  --separator: rgba(255,255,255,0.12);
+  --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a;
+  --scrim: rgba(0,0,0,0.55);
+  --glass: rgba(70,70,78,0.34); --glass-strong: rgba(44,44,52,0.70);
+  --glass-edge: rgba(255,255,255,0.26); --glass-rim: rgba(255,255,255,0.08);
+  --glass-shadow: 0 10px 34px rgba(0,0,0,0.55);
+  --a1: rgba(10,132,255,0.30); --a2: rgba(191,90,242,0.22); --a3: rgba(48,209,200,0.16);
+  color-scheme: dark;
+}
+
+/* ---- Glass recipe ---------------------------------------------------------
+   Four ingredients: translucent tint + backdrop blur/saturate + specular top
+   edge + soft shadow. Apply to the functional layer only. */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 .5px var(--glass-rim), var(--glass-shadow);
+}
+.glass-strong { background: var(--glass-strong); }
+
+/* Ambient wallpaper behind everything: <div class="ambient" aria-hidden="true"></div> as first child of body */
+.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at 12% 8%,  var(--a1), transparent 60%),
+    radial-gradient(55vmax 45vmax at 92% 28%, var(--a2), transparent 60%),
+    radial-gradient(60vmax 50vmax at 55% 105%, var(--a3), transparent 60%); }
+
+/* Always ship the fallbacks: glass must degrade to legible opaque surfaces */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-strong { background: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-strong { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ambient { display: none; }
+}
+:root[data-material="flat"] .glass, :root[data-material="flat"] .glass-strong {
+  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 var(--fs-body)/1.4 var(--font); letter-spacing: -0.01em; color: var(--label); background: var(--bg); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* iOS motion kit: springs + agent-UI animations.
+   Spring presets mirror SwiftUI: smooth (bounce 0), snappy (.15), bouncy (.3), quick (interactive).
+   Use as: transition: transform var(--spring-smooth-dur) var(--spring-smooth);
+   Requires tokens.css for colors. Springs use CSS linear() where supported; cubic-bezier fallback elsewhere. */
+
+:root {
+  --spring-smooth: cubic-bezier(.32,.72,0,1);
+  --spring-smooth-dur: 672ms;
+  --spring-snappy: cubic-bezier(.3,.9,.3,1);
+  --spring-snappy-dur: 512ms;
+  --spring-bouncy: cubic-bezier(.34,1.4,.64,1);
+  --spring-bouncy-dur: 800ms;
+  --spring-quick: cubic-bezier(.25,.1,.25,1);
+  --spring-quick-dur: 296ms;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring-smooth: linear(0, 0.024, 0.081, 0.157, 0.242, 0.328, 0.411, 0.489, 0.56, 0.623, 0.68, 0.729, 0.771, 0.808, 0.839, 0.866, 0.889, 0.908, 0.923, 0.937, 0.948, 0.957, 0.965, 0.971, 0.976, 0.981, 0.984, 0.987, 0.989, 0.991, 0.993, 0.994, 0.995, 0.996, 0.997, 0.997, 1);
+    --spring-snappy: linear(0, 0.022, 0.077, 0.154, 0.241, 0.332, 0.421, 0.507, 0.586, 0.657, 0.719, 0.774, 0.821, 0.86, 0.893, 0.919, 0.941, 0.958, 0.972, 0.982, 0.99, 0.996, 1, 1.003, 1.005, 1.006, 1.006, 1.006, 1.006, 1.006, 1.005, 1.005, 1.004, 1.003, 1.003, 1.002, 1);
+    --spring-bouncy: linear(0, 0.029, 0.101, 0.2, 0.313, 0.429, 0.541, 0.645, 0.736, 0.815, 0.88, 0.932, 0.972, 1.001, 1.022, 1.036, 1.043, 1.046, 1.045, 1.043, 1.038, 1.033, 1.028, 1.023, 1.018, 1.013, 1.01, 1.006, 1.004, 1.002, 1, 0.999, 0.999, 0.998, 0.998, 0.998, 1);
+    --spring-quick: linear(0, 0.024, 0.081, 0.157, 0.242, 0.328, 0.411, 0.489, 0.56, 0.624, 0.68, 0.729, 0.772, 0.809, 0.84, 0.866, 0.889, 0.908, 0.924, 0.937, 0.948, 0.957, 0.965, 0.971, 0.976, 0.981, 0.984, 0.987, 0.989, 0.991, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 1);
+  }
+}
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+/* ---------- Press: instant down, springy release ---------- */
+.press { transition: transform var(--spring-quick-dur) var(--spring-quick), opacity 150ms var(--ease, ease); -webkit-tap-highlight-color: transparent; }
+.press:active { transform: scale(.96); opacity: .8; transition-duration: 80ms; }
+@media (hover:hover) { .press.lift:hover { transform: translateY(-1px) scale(1.02); } .press.lift:active { transform: scale(.96); } }
+
+/* ---------- Entrances ---------- */
+@keyframes msg-in   { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@keyframes pop-in   { from { opacity: 0; transform: scale(.88); } }
+@keyframes fade-in  { from { opacity: 0; } }
+@keyframes slide-up { from { opacity: 0; transform: translateY(24px); } }
+.msg-in   { animation: msg-in   var(--spring-smooth-dur) var(--spring-smooth) both; }
+.pop-in   { animation: pop-in   var(--spring-bouncy-dur) var(--spring-bouncy) both; transform-origin: var(--origin, 50% 100%); }
+.slide-up { animation: slide-up var(--spring-smooth-dur) var(--spring-smooth) both; }
+.fade-in  { animation: fade-in  250ms var(--ease, ease) both; }
+.stagger > * { animation-delay: calc(var(--i, 0) * 50ms); }   /* set --i per child; cap at ~8 */
+
+/* ---------- Sheet (toggle .show; pair with IOSMotion.draggableSheet for drag-to-dismiss) ---------- */
+.sheet-motion { transform: translateY(105%); transition: transform var(--spring-smooth-dur) var(--spring-smooth); will-change: transform; }
+.sheet-motion.show { transform: translateY(0); }
+.scrim-motion { opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease, ease); }
+.scrim-motion.show { opacity: 1; pointer-events: auto; }
+
+/* ---------- Glass morph: a capsule button growing into a menu card ---------- */
+.morph { position: relative; width: 48px; height: 48px; border-radius: 24px; overflow: hidden;
+  transition: width var(--spring-snappy-dur) var(--spring-snappy), height var(--spring-snappy-dur) var(--spring-snappy), border-radius var(--spring-snappy-dur) var(--spring-snappy); }
+.morph.open { width: 220px; height: var(--open-h, 168px); border-radius: 26px; }
+.morph .morph-btn { position: absolute; top: 0; left: 0; width: 48px; height: 48px; display: grid; place-items: center; transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
+.morph.open .morph-btn { transform: rotate(45deg); }
+.morph .morph-body { position: absolute; inset: 52px 8px 8px; opacity: 0; transform: translateY(-6px); transition: opacity 180ms ease, transform var(--spring-snappy-dur) var(--spring-snappy); }
+.morph.open .morph-body { opacity: 1; transform: none; transition-delay: 60ms; }
+
+/* ---------- Tab / segmented thumb: set style="--n:3; --idx:0" ---------- */
+.tabs-motion { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.tabs-motion .thumb { position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n, 2)); border-radius: 999px; transform: translateX(calc(var(--idx, 0) * 100%));
+  transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
+.tabs-motion button { position: relative; z-index: 1; }
+
+/* ---------- Agent states ---------- */
+/* Thinking: calm text shimmer */
+.shimmer { background: linear-gradient(90deg, var(--label-2) 0%, var(--label-2) 35%, var(--label) 50%, var(--label-2) 65%, var(--label-2) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: shimmer 2s linear infinite; }
+@keyframes shimmer { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+
+/* Typing dots (iMessage style) */
+.typing { display: inline-flex; gap: 4px; align-items: center; padding: 12px 14px; border-radius: 20px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--label-2); animation: dot 1.2s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%,60%,100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+/* Activity indicator: 12 ticks, stepped like UIActivityIndicatorView. Markup: see references/animations.md */
+.spinner { width: 20px; height: 20px; color: var(--label-2); animation: tick 1s steps(12) infinite; }
+@keyframes tick { to { transform: rotate(360deg); } }
+
+/* Success: ring draws, check draws, ring pops. Add .play to restart (see IOSMotion.replay) */
+.draw-check .ring { stroke-dasharray: 57; stroke-dashoffset: 57; }
+.draw-check .tick { stroke-dasharray: 20; stroke-dashoffset: 20; }
+.draw-check.play { animation: pop-ring var(--spring-bouncy-dur) var(--spring-bouncy) 250ms both; }
+.draw-check.play .ring { animation: draw .45s var(--ease, ease) forwards; }
+.draw-check.play .tick { animation: draw .3s var(--ease, ease) .3s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pop-ring { 0% { transform: scale(.9); } 100% { transform: scale(1); } }
+
+/* Error: iOS "wrong password" shake. Add .shake, remove on animationend */
+.shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes shake { 10%,90% { transform: translateX(-2px); } 20%,80% { transform: translateX(4px); } 30%,50%,70% { transform: translateX(-7px); } 40%,60% { transform: translateX(7px); } }
+
+/* Badge bump (new item, count change) */
+.bump { animation: bump var(--spring-bouncy-dur) var(--spring-bouncy) both; }
+@keyframes bump { 0% { transform: scale(1); } 30% { transform: scale(1.28); } 100% { transform: scale(1); } }
+
+/* Skeleton loading */
+.skeleton { border-radius: 8px; background: linear-gradient(90deg, var(--fill) 25%, var(--fill-strong) 50%, var(--fill) 75%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
+@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Streaming text: words fade in (use IOSMotion.streamWords) */
+.w { opacity: 0; animation: word .4s var(--ease, ease) forwards; }
+@keyframes word { from { opacity: 0; transform: translateY(2px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Apple-Intelligence-style glow: wrap a glass element (e.g. the composer). Toggle .on while the agent works.
+   Needs --glow-r matching the child's radius. */
+.ai-glow { position: relative; isolation: isolate; border-radius: var(--glow-r, 28px); }
+.ai-glow::before, .ai-glow::after { content: ""; position: absolute; border-radius: inherit; opacity: 0; transition: opacity 600ms var(--ease, ease); pointer-events: none;
+  background: conic-gradient(from var(--ang), #ff5ac8, #ff9f0a, #ffe14d, #30d158, #30d5c8, #0a84ff, #bf5af2, #ff5ac8); animation: spin-ang 4s linear infinite; }
+.ai-glow::before { inset: -1.5px; padding: 1.5px; z-index: 1; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.ai-glow::after  { inset: -6px; z-index: -1; filter: blur(16px); }
+.ai-glow.on::before { opacity: .95; } .ai-glow.on::after { opacity: .45; }
+@keyframes spin-ang { to { --ang: 360deg; } }
+
+/* ---------- Reduced motion: keep meaning, drop movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --spring-smooth-dur: 1ms; --spring-snappy-dur: 1ms; --spring-bouncy-dur: 1ms; --spring-quick-dur: 1ms; }
+  .msg-in,.pop-in,.slide-up { animation: fade-in 200ms ease both; }
+  .shimmer,.skeleton,.typing i,.shake,.bump { animation: none; }
+  .shimmer { -webkit-text-fill-color: currentColor; color: var(--label-2); }
+  .typing i { opacity: .7; }
+  .ai-glow::before,.ai-glow::after { animation: none; }
+  .draw-check .ring,.draw-check .tick { stroke-dashoffset: 0; animation: none !important; }
+  .spinner { animation-duration: 2.4s; }
+}
+
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+body{padding:28px 20px 80px;min-height:100vh}
+.wrap{max-width:1000px;margin:0 auto;position:relative;z-index:1}
+h1{font:700 34px/1.1 var(--font);letter-spacing:-.02em;margin:0 0 6px} .sub{color:var(--label-2);margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.tile{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:14px;min-height:190px}
+.tile h3{margin:0;font:600 15px var(--font);display:flex;justify-content:space-between;align-items:center} .tile small{color:var(--label-2);font-size:12px;line-height:1.35}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-height:90px}
+.replay{border:0;background:var(--fill);color:var(--accent);border-radius:999px;padding:6px 12px;font:500 12px var(--font);cursor:pointer}
+.btn{border:0;border-radius:999px;padding:12px 20px;font:600 15px var(--font);background:var(--accent);color:#fff;cursor:pointer}
+.btn.t{background:var(--fill);color:var(--accent)}
+.bubble{background:var(--accent);color:#fff;padding:9px 14px;border-radius:20px 20px 8px 20px;max-width:200px}
+.list{width:100%;display:flex;flex-direction:column;gap:6px} .list div{background:var(--fill);padding:9px 12px;border-radius:12px;font-size:13px;display:flex;gap:8px;align-items:center}
+.pill{padding:12px 16px;border-radius:999px;display:inline-flex;gap:8px;align-items:center}
+.seg{display:inline-grid;background:var(--fill);border-radius:999px;padding:3px;width:240px} .seg button{border:0;background:none;padding:8px 0;font:500 13px var(--font);cursor:pointer;color:var(--label)}
+.seg .thumb{background:var(--glass-strong);box-shadow:inset 0 1px 0 var(--glass-edge),0 2px 8px rgba(0,0,0,.12)}
+.sw{position:relative;width:51px;height:31px;display:inline-block} .sw input{position:absolute;opacity:0;inset:0;cursor:pointer;z-index:2}
+.sw span{position:absolute;inset:0;border-radius:999px;background:var(--fill-strong);transition:background .25s} .sw span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform var(--spring-bouncy-dur) var(--spring-bouncy)}
+.sw input:checked+span{background:var(--green)} .sw input:checked+span::after{transform:translateX(20px)}
+.badge{min-width:26px;height:26px;border-radius:13px;background:var(--red);color:#fff;font:600 13px/26px var(--font);text-align:center;padding:0 7px}
+.field{width:100%;border:0;border-radius:14px;padding:12px 14px;background:var(--fill);font:15px var(--font);color:var(--label);outline:none}
+.ans{font-size:15px;min-height:60px;width:100%}
+.scrim-motion{position:fixed;inset:0;z-index:40;background:var(--scrim)}
+.sheet-motion{position:fixed;z-index:41;left:50%;bottom:8px;width:min(520px,calc(100% - 16px));margin-left:calc(min(520px,calc(100% - 16px))/-2);border-radius:34px;padding:12px 20px 22px;background:var(--glass-strong);-webkit-backdrop-filter:blur(40px) saturate(190%);backdrop-filter:blur(40px) saturate(190%);box-shadow:inset 0 1px 0 var(--glass-edge),var(--glass-shadow)}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--fill-strong);margin:0 auto 18px;cursor:grab} .sheet-motion h4{margin:0 0 4px;font:600 17px var(--font);text-align:center} .sheet-motion p{margin:0 0 16px;text-align:center;color:var(--label-2);font-size:13px}
+.menu-item{display:flex;gap:10px;align-items:center;padding:9px 6px;font-size:14px;color:var(--label)}
+</style></head><body>
+<div class="ambient" aria-hidden="true"></div><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"/></symbol>
+<symbol id="i-ellipsis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+<symbol id="i-compose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18.5 3.5a1.8 1.8 0 0 1 2.5 2.5L12 15l-3.5 1 1-3.5z"/></symbol>
+<symbol id="i-thumbs-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1 6a2 2 0 0 1-2 1.7H7"/></symbol>
+<symbol id="i-thumbs-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 24) scale(1 -1)"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1 6a2 2 0 0 1-2 1.7H7"/></g></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></symbol>
+<symbol id="i-sidebar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a2 2 0 0 0 2.8 2.8l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+<symbol id="i-lightbulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2-3 2M13 15h4"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="i-document" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-paperclip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M3 17l5-4 4 3 3-2 6 4"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-tray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14l2-8h12l2 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 14h5l1 2h4l1-2h5"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+</svg>
+
+<div class="wrap">
+<h1>iOS animations</h1><p class="sub">Spring-based motion kit for agent UIs. Everything here replays; drag the sheet by its handle.</p>
+<div class="grid" id="grid">
+
+<section class="tile glass"><h3>Press &amp; release <button class="replay" disabled style="opacity:0">.</button></h3><div class="stage"><button class="btn press">Send</button><button class="btn t press lift">Lift</button></div><small>.press: scales to 0.96 instantly, springs back on release.</small></section>
+
+<section class="tile glass"><h3>Message in <button class="replay" data-r="msg">Replay</button></h3><div class="stage" id="msgStage" style="flex-direction:column;align-items:flex-end;gap:8px"><div class="bubble msg-in">Find a time for a sync</div></div><small>.msg-in: smooth spring, rises 10px with a hair of scale.</small></section>
+
+<section class="tile glass"><h3>Thinking <span></span></h3><div class="stage" style="flex-direction:column;gap:14px"><span class="shimmer" style="font-size:15px;font-weight:500">Thinking…</span><div class="typing glass"><i></i><i></i><i></i></div></div><small>.shimmer for the label, .typing for the iMessage dots. Both stop under reduced motion.</small></section>
+
+<section class="tile glass"><h3>Activity &amp; success <button class="replay" data-r="check">Replay</button></h3><div class="stage" style="gap:26px"><svg class="spinner" viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="7" transform="rotate(0 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.17"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(30 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.25"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(60 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.33"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(90 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.4"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(120 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.47"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(150 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(180 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.62"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(210 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.7"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(240 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.78"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(270 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.85"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(300 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.92"/><line x1="12" y1="3" x2="12" y2="7" transform="rotate(330 12 12)" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="1.0"/></svg>
+<svg id="chk" class="draw-check play" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle class="ring" cx="12" cy="12" r="9" stroke="var(--green)"/><path class="tick" d="M8 12.5l3 3 5-6" stroke="var(--green)"/></svg></div><small>12-tick stepped spinner; ring and check draw in, then pop.</small></section>
+
+<section class="tile glass"><h3>Streaming answer <button class="replay" data-r="words">Replay</button></h3><div class="stage"><div class="ans" id="ans"></div></div><small>IOSMotion.streamWords: each word fades up from a light blur.</small></section>
+
+<section class="tile glass"><h3>Staggered list <button class="replay" data-r="stag">Replay</button></h3><div class="stage"><div class="list stagger" id="stag"></div></div><small>.stagger with --i: 50ms steps, capped at 8.</small></section>
+
+<section class="tile glass"><h3>Agent glow <span></span></h3><div class="stage" style="width:100%"><div class="ai-glow on" id="glow" style="width:100%;--glow-r:28px"><div class="pill glass" style="width:100%;border-radius:28px;color:var(--label-2)"><svg class="i "><use href="#i-sparkle"/></svg><span style="flex:1">Working on it…</span><label class="sw" style="transform:scale(.8)"><input type="checkbox" id="glowT" checked aria-label="Glow"><span></span></label></div></div></div><small>.ai-glow.on while the agent works: rotating conic ring plus a soft halo. Toggle to fade.</small></section>
+
+<section class="tile glass"><h3>Glass morph <span></span></h3><div class="stage" style="align-items:flex-start;min-height:190px"><div class="morph glass" id="morph" style="--open-h:176px"><button class="morph-btn press" id="morphBtn" aria-label="Actions" style="border:0;background:none;color:var(--accent)"><svg class="i "><use href="#i-plus"/></svg></button><div class="morph-body"><div class="menu-item"><svg class="i "><use href="#i-photo"/></svg>Photos</div><div class="menu-item"><svg class="i "><use href="#i-paperclip"/></svg>Files</div><div class="menu-item"><svg class="i "><use href="#i-camera"/></svg>Camera</div></div></div></div><small>A capsule springs into a menu card (width, height, radius).</small></section>
+
+<section class="tile glass"><h3>Tab thumb <span></span></h3><div class="stage"><div class="seg tabs-motion" id="seg" style="--n:3;--idx:0"><div class="thumb"></div><button>Chat</button><button>Tasks</button><button>Files</button></div></div><small>One CSS variable moves the thumb on a snappy spring.</small></section>
+
+<section class="tile glass"><h3>Toggle &amp; badge <button class="replay" data-r="bump">Bump</button></h3><div class="stage" style="gap:26px"><label class="sw"><input type="checkbox" aria-label="Toggle"><span></span></label><span class="badge" id="badge">3</span></div><small>Bouncy toggle knob; .bump on count change.</small></section>
+
+<section class="tile glass"><h3>Error shake <button class="replay" data-r="shake">Replay</button></h3><div class="stage"><input class="field" id="fld" value="Wrong passcode" aria-label="Field"></div><small>.shake: the iOS wrong-password wobble. Pair with a red inline message.</small></section>
+
+<section class="tile glass"><h3>Skeleton <span></span></h3><div class="stage"><div style="width:100%;display:flex;flex-direction:column;gap:8px"><div class="skeleton" style="height:14px;width:70%"></div><div class="skeleton" style="height:14px;width:92%"></div><div class="skeleton" style="height:14px;width:55%"></div></div></div><small>.skeleton while content loads.</small></section>
+
+<section class="tile glass"><h3>Sheet with drag-to-dismiss <span></span></h3><div class="stage"><button class="btn press" id="openSheet">Present sheet</button></div><small>Spring present; drag the handle down (or flick) to dismiss with the finger’s velocity. Pull up and it rubber-bands.</small></section>
+
+</div></div>
+<div class="scrim-motion" id="scrim"></div>
+<div class="sheet-motion" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st"><div class="grab" id="grab"></div><h4 id="st">Add to Calendar?</h4><p>I’ll create “Team sync” on Thursday at 10:00.</p><div style="display:flex;flex-direction:column;gap:8px"><button class="btn press" id="yes" style="min-height:50px">Add event</button><button class="btn t press" id="no" style="min-height:50px">Not now</button></div></div>
+<script>/* IOSMotion: small helpers for iOS-feeling motion. No dependencies. Plain script, exposes window.IOSMotion.
+   Pairs with animations.css (spring presets) and tokens.css. */
+(function (g) {
+  'use strict';
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Read a spring preset ('smooth'|'snappy'|'bouncy'|'quick') from the CSS variables. */
+  function preset(name) {
+    const cs = getComputedStyle(document.documentElement);
+    return {
+      ease: cs.getPropertyValue('--spring-' + name).trim() || 'cubic-bezier(.32,.72,0,1)',
+      dur: parseFloat(cs.getPropertyValue('--spring-' + name + '-dur')) || 600
+    };
+  }
+
+  /* Real spring physics for gesture hand-offs (keeps the finger's velocity).
+     spring({from, to, velocity (units/s), stiffness, damping, mass, onUpdate, onDone}) -> { stop() }
+     Good defaults: smooth = {stiffness:220, damping:30}, snappy = {stiffness:300, damping:26}, bouncy = {stiffness:260, damping:16}. */
+  function spring(o) {
+    const s = Object.assign({ from: 0, to: 1, velocity: 0, stiffness: 220, damping: 28, mass: 1, precision: 0.01, onUpdate() {}, onDone() {} }, o);
+    if (reduced()) { s.onUpdate(s.to); s.onDone(); return { stop() {} }; }
+    let x = s.from, v = s.velocity, last = performance.now(), raf = 0, dead = false;
+    function tick(now) {
+      if (dead) return;
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+      for (let i = 0; i < n; i++) { v += ((-s.stiffness * (x - s.to) - s.damping * v) / s.mass) * h; x += v * h; }
+      s.onUpdate(x);
+      if (Math.abs(v) < s.precision && Math.abs(x - s.to) < s.precision) { s.onUpdate(s.to); s.onDone(); return; }
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+    return { stop() { dead = true; cancelAnimationFrame(raf); } };
+  }
+
+  /* UIScrollView-style resistance: the further you pull, the less it moves. */
+  const rubberBand = (offset, dimension = 300, c = 0.55) => (1 - 1 / ((offset * c) / dimension + 1)) * dimension;
+
+  /* Drag-to-dismiss for bottom sheets. The sheet must use .sheet-motion (or any transform-based hide) with a .show class.
+     draggableSheet(sheetEl, { handle: el (default sheetEl), onDismiss() { remove .show, hide scrim }, threshold: 0.3 }) */
+  function draggableSheet(sheet, opts) {
+    const o = Object.assign({ handle: sheet, onDismiss() {}, threshold: 0.3 }, opts);
+    let startY = 0, dy = 0, dragging = false, samples = [], anim = null;
+    const setY = (y) => { sheet.style.transform = 'translateY(' + y + 'px)'; };
+    o.handle.style.touchAction = 'none';
+    o.handle.addEventListener('pointerdown', (e) => {
+      if (!sheet.classList.contains('show')) return;
+      dragging = true; startY = e.clientY; dy = 0; samples = [{ t: e.timeStamp, y: e.clientY }];
+      if (anim) anim.stop();
+      sheet.style.transition = 'none';
+      o.handle.setPointerCapture(e.pointerId);
+    });
+    o.handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const raw = e.clientY - startY;
+      dy = raw > 0 ? raw : -rubberBand(-raw, 120);
+      setY(dy);
+      samples.push({ t: e.timeStamp, y: e.clientY }); if (samples.length > 6) samples.shift();
+    });
+    const end = () => {
+      if (!dragging) return; dragging = false;
+      const a = samples[0], b = samples[samples.length - 1];
+      const vy = (b.y - a.y) / Math.max(1, b.t - a.t);                 // px/ms, positive = downward
+      const h = sheet.offsetHeight;
+      const dismiss = dy > h * o.threshold || vy > 0.6;
+      anim = spring({
+        from: dy, to: dismiss ? h + 40 : 0, velocity: vy * 1000,
+        stiffness: dismiss ? 170 : 280, damping: dismiss ? 26 : 28, precision: 0.5, onUpdate: setY,
+        onDone() { sheet.style.transition = ''; sheet.style.transform = ''; if (dismiss) o.onDismiss(); }
+      });
+    };
+    o.handle.addEventListener('pointerup', end);
+    o.handle.addEventListener('pointercancel', end);
+  }
+
+  /* FLIP: animate an element from where it was to where it lands after a layout change.
+     flip(el, () => { toggle classes or change the DOM here }, { preset: 'smooth' }) */
+  function flip(el, change, opts) {
+    const p = preset((opts && opts.preset) || 'smooth');
+    const a = el.getBoundingClientRect(); change(); const b = el.getBoundingClientRect();
+    if (reduced()) return;
+    const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / (b.width || 1), sy = a.height / (b.height || 1);
+    el.animate([
+      { transformOrigin: 'top left', transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')' },
+      { transformOrigin: 'top left', transform: 'none' }
+    ], { duration: p.dur, easing: p.ease, fill: 'both' });
+  }
+
+  /* Streaming text: fade words in one by one. Returns a Promise. Use on the assistant's answer. */
+  function streamWords(el, text, opts) {
+    const interval = (opts && opts.interval) || 38;
+    el.textContent = '';
+    const words = text.split(' ');
+    return new Promise((resolve) => {
+      let i = 0;
+      (function next() {
+        if (i >= words.length) return resolve();
+        const s = document.createElement('span');
+        s.className = 'w'; s.textContent = (i ? ' ' : '') + words[i++];
+        if (reduced()) s.style.animation = 'none', s.style.opacity = 1;
+        el.appendChild(s);
+        setTimeout(next, interval);
+      })();
+    });
+  }
+
+  /* Set --i on children for CSS staggering (capped so long lists don't lag). */
+  function stagger(nodes, opts) {
+    const max = (opts && opts.max) || 8;
+    Array.prototype.forEach.call(nodes, (n, i) => n.style.setProperty('--i', Math.min(i, max)));
+  }
+
+  /* Restart a one-shot CSS animation class. */
+  function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+  g.IOSMotion = { reduced, preset, spring, rubberBand, draggableSheet, flip, streamWords, stagger, replay };
+})(window);
+</script>
+<script>
+const M=IOSMotion,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+function msg(){const st=$('#msgStage');st.innerHTML='';const b=document.createElement('div');b.className='bubble msg-in';b.textContent='Find a time for a sync';st.appendChild(b);const b2=document.createElement('div');b2.className='bubble msg-in';b2.style.animationDelay='180ms';b2.style.background='var(--fill-strong)';b2.style.color='var(--label)';b2.style.alignSelf='flex-start';b2.style.borderRadius='20px 20px 20px 8px';b2.textContent='Thursday at 10:00 works.';st.appendChild(b2);}
+function words(){M.streamWords($('#ans'),'Thursday at 10:00 is free. I can add “Team sync” and invite the whole team if you’d like.');}
+function stag(){const l=$('#stag');l.innerHTML='';['Reading calendar','Finding a free slot','Checking invitees','Drafting the event'].forEach(t=>{const d=document.createElement('div');d.className='slide-up';d.innerHTML='<svg class="i "><use href="#i-check"/></svg>'+t;l.appendChild(d);});M.stagger(l.children);}
+const act={msg,check:()=>M.replay($('#chk'),'play'),words,stag,bump:()=>M.replay($('#badge'),'bump'),shake:()=>M.replay($('#fld'),'shake')};
+$$('.replay[data-r]').forEach(b=>b.onclick=()=>act[b.dataset.r]());
+msg();words();stag();
+$('#glowT').onchange=e=>$('#glow').classList.toggle('on',e.target.checked);
+$('#morphBtn').onclick=()=>$('#morph').classList.toggle('open');
+const seg=$('#seg');seg.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>seg.style.setProperty('--idx',i));
+const sheet=$('#sheet'),scrim=$('#scrim');
+const show=()=>{sheet.classList.add('show');scrim.classList.add('show');};
+const hide=()=>{sheet.classList.remove('show');scrim.classList.remove('show');};
+$('#openSheet').onclick=show;$('#yes').onclick=hide;$('#no').onclick=hide;scrim.onclick=hide;
+M.draggableSheet(sheet,{handle:sheet,onDismiss:hide});
+</script></body></html>

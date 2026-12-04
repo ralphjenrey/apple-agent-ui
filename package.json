@@ -1,0 +1,43 @@
+{
+  "name": "apple-agent-ui",
+  "version": "1.0.0",
+  "description": "An agent skill for Claude and OpenAI Codex that builds AI agent and chat interfaces in Apple’s Liquid Glass style.",
+  "type": "module",
+  "bin": {
+    "apple-agent-ui": "bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "skill",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "agent-skill",
+    "claude",
+    "claude-code",
+    "codex",
+    "openai",
+    "skill",
+    "liquid-glass",
+    "apple",
+    "ios",
+    "macos",
+    "chat-ui",
+    "agent-ui",
+    "design-system"
+  ],
+  "author": "Ralph Jenrey Loquellano (https://rjportfoliov5.vercel.app)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ralphjenrey/apple-agent-ui.git"
+  },
+  "homepage": "https://github.com/ralphjenrey/apple-agent-ui#readme",
+  "bugs": {
+    "url": "https://github.com/ralphjenrey/apple-agent-ui/issues"
+  }
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c34"/><stop offset="1" stop-color="#050507"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb8ff" stop-opacity="1"/><stop offset="1" stop-color="#7fb8ff" stop-opacity=".78"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#000" flood-opacity=".28"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<ellipse cx="512" cy="40" rx="620" ry="400" fill="url(#sheen)"/>
+<g filter="url(#sh)"><path d="M512 190l82 222 222 82-222 82-82 222-82-222-222-82 222-82z" fill="url(#gl)" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/></g>
+<path d="M752 676l36 98 98 36-98 36-36 98-36-98-98-36 98-36z" fill="url(#gl)" opacity=".92"/>
+</svg>

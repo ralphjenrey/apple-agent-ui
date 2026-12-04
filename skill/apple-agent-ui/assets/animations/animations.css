@@ -1,0 +1,124 @@
+/* iOS motion kit: springs + agent-UI animations.
+   Spring presets mirror SwiftUI: smooth (bounce 0), snappy (.15), bouncy (.3), quick (interactive).
+   Use as: transition: transform var(--spring-smooth-dur) var(--spring-smooth);
+   Requires tokens.css for colors. Springs use CSS linear() where supported; cubic-bezier fallback elsewhere. */
+
+:root {
+  --spring-smooth: cubic-bezier(.32,.72,0,1);
+  --spring-smooth-dur: 672ms;
+  --spring-snappy: cubic-bezier(.3,.9,.3,1);
+  --spring-snappy-dur: 512ms;
+  --spring-bouncy: cubic-bezier(.34,1.4,.64,1);
+  --spring-bouncy-dur: 800ms;
+  --spring-quick: cubic-bezier(.25,.1,.25,1);
+  --spring-quick-dur: 296ms;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring-smooth: linear(0, 0.024, 0.081, 0.157, 0.242, 0.328, 0.411, 0.489, 0.56, 0.623, 0.68, 0.729, 0.771, 0.808, 0.839, 0.866, 0.889, 0.908, 0.923, 0.937, 0.948, 0.957, 0.965, 0.971, 0.976, 0.981, 0.984, 0.987, 0.989, 0.991, 0.993, 0.994, 0.995, 0.996, 0.997, 0.997, 1);
+    --spring-snappy: linear(0, 0.022, 0.077, 0.154, 0.241, 0.332, 0.421, 0.507, 0.586, 0.657, 0.719, 0.774, 0.821, 0.86, 0.893, 0.919, 0.941, 0.958, 0.972, 0.982, 0.99, 0.996, 1, 1.003, 1.005, 1.006, 1.006, 1.006, 1.006, 1.006, 1.005, 1.005, 1.004, 1.003, 1.003, 1.002, 1);
+    --spring-bouncy: linear(0, 0.029, 0.101, 0.2, 0.313, 0.429, 0.541, 0.645, 0.736, 0.815, 0.88, 0.932, 0.972, 1.001, 1.022, 1.036, 1.043, 1.046, 1.045, 1.043, 1.038, 1.033, 1.028, 1.023, 1.018, 1.013, 1.01, 1.006, 1.004, 1.002, 1, 0.999, 0.999, 0.998, 0.998, 0.998, 1);
+    --spring-quick: linear(0, 0.024, 0.081, 0.157, 0.242, 0.328, 0.411, 0.489, 0.56, 0.624, 0.68, 0.729, 0.772, 0.809, 0.84, 0.866, 0.889, 0.908, 0.924, 0.937, 0.948, 0.957, 0.965, 0.971, 0.976, 0.981, 0.984, 0.987, 0.989, 0.991, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 1);
+  }
+}
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+/* ---------- Press: instant down, springy release ---------- */
+.press { transition: transform var(--spring-quick-dur) var(--spring-quick), opacity 150ms var(--ease, ease); -webkit-tap-highlight-color: transparent; }
+.press:active { transform: scale(.96); opacity: .8; transition-duration: 80ms; }
+@media (hover:hover) { .press.lift:hover { transform: translateY(-1px) scale(1.02); } .press.lift:active { transform: scale(.96); } }
+
+/* ---------- Entrances ---------- */
+@keyframes msg-in   { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@keyframes pop-in   { from { opacity: 0; transform: scale(.88); } }
+@keyframes fade-in  { from { opacity: 0; } }
+@keyframes slide-up { from { opacity: 0; transform: translateY(24px); } }
+.msg-in   { animation: msg-in   var(--spring-smooth-dur) var(--spring-smooth) both; }
+.pop-in   { animation: pop-in   var(--spring-bouncy-dur) var(--spring-bouncy) both; transform-origin: var(--origin, 50% 100%); }
+.slide-up { animation: slide-up var(--spring-smooth-dur) var(--spring-smooth) both; }
+.fade-in  { animation: fade-in  250ms var(--ease, ease) both; }
+.stagger > * { animation-delay: calc(var(--i, 0) * 50ms); }   /* set --i per child; cap at ~8 */
+
+/* ---------- Sheet (toggle .show; pair with IOSMotion.draggableSheet for drag-to-dismiss) ---------- */
+.sheet-motion { transform: translateY(105%); transition: transform var(--spring-smooth-dur) var(--spring-smooth); will-change: transform; }
+.sheet-motion.show { transform: translateY(0); }
+.scrim-motion { opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease, ease); }
+.scrim-motion.show { opacity: 1; pointer-events: auto; }
+
+/* ---------- Glass morph: a capsule button growing into a menu card ---------- */
+.morph { position: relative; width: 48px; height: 48px; border-radius: 24px; overflow: hidden;
+  transition: width var(--spring-snappy-dur) var(--spring-snappy), height var(--spring-snappy-dur) var(--spring-snappy), border-radius var(--spring-snappy-dur) var(--spring-snappy); }
+.morph.open { width: 220px; height: var(--open-h, 168px); border-radius: 26px; }
+.morph .morph-btn { position: absolute; top: 0; left: 0; width: 48px; height: 48px; display: grid; place-items: center; transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
+.morph.open .morph-btn { transform: rotate(45deg); }
+.morph .morph-body { position: absolute; inset: 52px 8px 8px; opacity: 0; transform: translateY(-6px); transition: opacity 180ms ease, transform var(--spring-snappy-dur) var(--spring-snappy); }
+.morph.open .morph-body { opacity: 1; transform: none; transition-delay: 60ms; }
+
+/* ---------- Tab / segmented thumb: set style="--n:3; --idx:0" ---------- */
+.tabs-motion { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.tabs-motion .thumb { position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n, 2)); border-radius: 999px; transform: translateX(calc(var(--idx, 0) * 100%));
+  transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
+.tabs-motion button { position: relative; z-index: 1; }
+
+/* ---------- Agent states ---------- */
+/* Thinking: calm text shimmer */
+.shimmer { background: linear-gradient(90deg, var(--label-2) 0%, var(--label-2) 35%, var(--label) 50%, var(--label-2) 65%, var(--label-2) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: shimmer 2s linear infinite; }
+@keyframes shimmer { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+
+/* Typing dots (iMessage style) */
+.typing { display: inline-flex; gap: 4px; align-items: center; padding: 12px 14px; border-radius: 20px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--label-2); animation: dot 1.2s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%,60%,100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+/* Activity indicator: 12 ticks, stepped like UIActivityIndicatorView. Markup: see references/animations.md */
+.spinner { width: 20px; height: 20px; color: var(--label-2); animation: tick 1s steps(12) infinite; }
+@keyframes tick { to { transform: rotate(360deg); } }
+
+/* Success: ring draws, check draws, ring pops. Add .play to restart (see IOSMotion.replay) */
+.draw-check .ring { stroke-dasharray: 57; stroke-dashoffset: 57; }
+.draw-check .tick { stroke-dasharray: 20; stroke-dashoffset: 20; }
+.draw-check.play { animation: pop-ring var(--spring-bouncy-dur) var(--spring-bouncy) 250ms both; }
+.draw-check.play .ring { animation: draw .45s var(--ease, ease) forwards; }
+.draw-check.play .tick { animation: draw .3s var(--ease, ease) .3s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pop-ring { 0% { transform: scale(.9); } 100% { transform: scale(1); } }
+
+/* Error: iOS "wrong password" shake. Add .shake, remove on animationend */
+.shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes shake { 10%,90% { transform: translateX(-2px); } 20%,80% { transform: translateX(4px); } 30%,50%,70% { transform: translateX(-7px); } 40%,60% { transform: translateX(7px); } }
+
+/* Badge bump (new item, count change) */
+.bump { animation: bump var(--spring-bouncy-dur) var(--spring-bouncy) both; }
+@keyframes bump { 0% { transform: scale(1); } 30% { transform: scale(1.28); } 100% { transform: scale(1); } }
+
+/* Skeleton loading */
+.skeleton { border-radius: 8px; background: linear-gradient(90deg, var(--fill) 25%, var(--fill-strong) 50%, var(--fill) 75%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
+@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Streaming text: words fade in (use IOSMotion.streamWords) */
+.w { opacity: 0; animation: word .4s var(--ease, ease) forwards; }
+@keyframes word { from { opacity: 0; transform: translateY(2px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Apple-Intelligence-style glow: wrap a glass element (e.g. the composer). Toggle .on while the agent works.
+   Needs --glow-r matching the child's radius. */
+.ai-glow { position: relative; isolation: isolate; border-radius: var(--glow-r, 28px); }
+.ai-glow::before, .ai-glow::after { content: ""; position: absolute; border-radius: inherit; opacity: 0; transition: opacity 600ms var(--ease, ease); pointer-events: none;
+  background: conic-gradient(from var(--ang), #ff5ac8, #ff9f0a, #ffe14d, #30d158, #30d5c8, #0a84ff, #bf5af2, #ff5ac8); animation: spin-ang 4s linear infinite; }
+.ai-glow::before { inset: -1.5px; padding: 1.5px; z-index: 1; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.ai-glow::after  { inset: -6px; z-index: -1; filter: blur(16px); }
+.ai-glow.on::before { opacity: .95; } .ai-glow.on::after { opacity: .45; }
+@keyframes spin-ang { to { --ang: 360deg; } }
+
+/* ---------- Reduced motion: keep meaning, drop movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --spring-smooth-dur: 1ms; --spring-snappy-dur: 1ms; --spring-bouncy-dur: 1ms; --spring-quick-dur: 1ms; }
+  .msg-in,.pop-in,.slide-up { animation: fade-in 200ms ease both; }
+  .shimmer,.skeleton,.typing i,.shake,.bump { animation: none; }
+  .shimmer { -webkit-text-fill-color: currentColor; color: var(--label-2); }
+  .typing i { opacity: .7; }
+  .ai-glow::before,.ai-glow::after { animation: none; }
+  .draw-check .ring,.draw-check .tick { stroke-dashoffset: 0; animation: none !important; }
+  .spinner { animation-duration: 2.4s; }
+}

@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iOS assets preview</title><style>
+/* Apple-style agent UI: design tokens (Liquid Glass era)
+   Light + dark. Dark applies via system preference unless data-theme="light",
+   or forced with data-theme="dark". Flat fallback: data-material="flat". */
+
+:root {
+  /* Type */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, "Helvetica Neue", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-caption: 12px; --fs-small: 13px; --fs-body: 15px; --fs-title3: 17px; --fs-title1: 28px; --fs-hero: 34px;
+
+  /* Color: light */
+  --bg: #f2f2f7;
+  --surface: #ffffff;                  /* opaque fallback for glass */
+  --surface-2: #f2f2f7;
+  --fill: rgba(120,120,128,0.14);      /* chips on content, hover, inset code */
+  --fill-strong: rgba(120,120,128,0.22);
+  --label: #000000;
+  --label-2: rgba(60,60,67,0.62);
+  --label-3: rgba(60,60,67,0.32);
+  --separator: rgba(60,60,67,0.16);
+  --accent: #007aff;
+  --accent-ink: #ffffff;
+  --green: #34c759; --orange: #ff9500; --red: #ff3b30;
+  --scrim: rgba(0,0,0,0.28);
+
+  /* Liquid Glass */
+  --glass: rgba(255,255,255,0.42);         /* regular: toolbar buttons, composer, cards */
+  --glass-strong: rgba(255,255,255,0.68);  /* sheets, sidebar, popovers: more legibility */
+  --glass-edge: rgba(255,255,255,0.90);    /* specular highlight along the top edge */
+  --glass-rim: rgba(255,255,255,0.40);     /* hairline rim around the whole shape */
+  --glass-shadow: 0 10px 30px rgba(40,60,120,0.14), 0 1px 3px rgba(0,0,0,0.06);
+  --glass-blur: blur(26px) saturate(180%);
+  /* Ambient wallpaper blobs (glass needs something to refract) */
+  --a1: rgba(10,132,255,0.36); --a2: rgba(191,90,242,0.26); --a3: rgba(48,209,200,0.28);
+
+  /* Shape: glass likes capsules and large concentric radii */
+  --r-control: 12px; --r-card: 22px; --r-bubble: 22px; --r-sheet: 34px; --r-pill: 999px;
+
+  /* Space (4pt grid) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --t-fast: 150ms; --t-med: 250ms; --t-sheet: 450ms;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+    --fill: rgba(120,120,128,0.26); --fill-strong: rgba(120,120,128,0.38);
+    --label: #ffffff; --label-2: rgba(235,235,245,0.62); --label-3: rgba(235,235,245,0.32);
+    --separator: rgba(255,255,255,0.12);
+    --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a;
+    --scrim: rgba(0,0,0,0.55);
+    --glass: rgba(70,70,78,0.34); --glass-strong: rgba(44,44,52,0.70);
+    --glass-edge: rgba(255,255,255,0.26); --glass-rim: rgba(255,255,255,0.08);
+    --glass-shadow: 0 10px 34px rgba(0,0,0,0.55);
+    --a1: rgba(10,132,255,0.30); --a2: rgba(191,90,242,0.22); --a3: rgba(48,209,200,0.16);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+  --fill: rgba(120,120,128,0.26); --fill-strong: rgba(120,120,128,0.38);
+  --label: #ffffff; --label-2: rgba(235,235,245,0.62); --label-3: rgba(235,235,245,0.32);
+  --separator: rgba(255,255,255,0.12);
+  --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a;
+  --scrim: rgba(0,0,0,0.55);
+  --glass: rgba(70,70,78,0.34); --glass-strong: rgba(44,44,52,0.70);
+  --glass-edge: rgba(255,255,255,0.26); --glass-rim: rgba(255,255,255,0.08);
+  --glass-shadow: 0 10px 34px rgba(0,0,0,0.55);
+  --a1: rgba(10,132,255,0.30); --a2: rgba(191,90,242,0.22); --a3: rgba(48,209,200,0.16);
+  color-scheme: dark;
+}
+
+/* ---- Glass recipe ---------------------------------------------------------
+   Four ingredients: translucent tint + backdrop blur/saturate + specular top
+   edge + soft shadow. Apply to the functional layer only. */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 .5px var(--glass-rim), var(--glass-shadow);
+}
+.glass-strong { background: var(--glass-strong); }
+
+/* Ambient wallpaper behind everything: <div class="ambient" aria-hidden="true"></div> as first child of body */
+.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at 12% 8%,  var(--a1), transparent 60%),
+    radial-gradient(55vmax 45vmax at 92% 28%, var(--a2), transparent 60%),
+    radial-gradient(60vmax 50vmax at 55% 105%, var(--a3), transparent 60%); }
+
+/* Always ship the fallbacks: glass must degrade to legible opaque surfaces */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-strong { background: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-strong { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ambient { display: none; }
+}
+:root[data-material="flat"] .glass, :root[data-material="flat"] .glass-strong {
+  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 var(--fs-body)/1.4 var(--font); letter-spacing: -0.01em; color: var(--label); background: var(--bg); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Glass wallpapers as data URIs. Use: background: var(--wall-aurora-light) center/cover; */
+:root{
+  --wall-aurora-light: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201170%202532%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id=%22g0%22%20cx=%22176%22%20cy=%22253%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230a84ff%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230a84ff%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g1%22%20cx=%221053%22%20cy=%22760%22%20r=%221080%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23bf5af2%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23bf5af2%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g2%22%20cx=%22644%22%20cy=%222532%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2330d5c8%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2330d5c8%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22%23eef1fb%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g0)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g1)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g2)%22/%3E%3C/svg%3E");
+  --wall-aurora-dark: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201170%202532%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id=%22g0%22%20cx=%22176%22%20cy=%22253%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230a84ff%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230a84ff%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g1%22%20cx=%221053%22%20cy=%22760%22%20r=%221080%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%237d3cc4%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%237d3cc4%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g2%22%20cx=%22644%22%20cy=%222532%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2312807a%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2312807a%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22%23000000%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g0)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g1)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g2)%22/%3E%3C/svg%3E");
+  --wall-dusk-light: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201170%202532%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id=%22g0%22%20cx=%22117%22%20cy=%22304%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23ff9f0a%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23ff9f0a%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g1%22%20cx=%221076%22%20cy=%22886%22%20r=%221116%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23ff375f%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23ff375f%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g2%22%20cx=%22585%22%20cy=%222583%22%20r=%221296%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23bf5af2%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23bf5af2%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22%23fbefe9%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g0)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g1)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g2)%22/%3E%3C/svg%3E");
+  --wall-dusk-dark: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201170%202532%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id=%22g0%22%20cx=%22117%22%20cy=%22304%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23c46a00%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23c46a00%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g1%22%20cx=%221076%22%20cy=%22886%22%20r=%221116%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23b0243f%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23b0243f%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g2%22%20cx=%22585%22%20cy=%222583%22%20r=%221296%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%237d3cc4%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%237d3cc4%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22%23000000%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g0)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g1)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g2)%22/%3E%3C/svg%3E");
+  --wall-mint-light: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201170%202532%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id=%22g0%22%20cx=%22140%22%20cy=%22203%22%20r=%221224%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2330d158%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2330d158%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g1%22%20cx=%221053%22%20cy=%221013%22%20r=%221080%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2330d5c8%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2330d5c8%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g2%22%20cx=%22585%22%20cy=%222532%22%20r=%221296%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2364d2ff%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2364d2ff%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22%23ecf7f2%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g0)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g1)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g2)%22/%3E%3C/svg%3E");
+  --wall-mint-dark: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201170%202532%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id=%22g0%22%20cx=%22140%22%20cy=%22203%22%20r=%221224%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%231d8a3a%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%231d8a3a%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g1%22%20cx=%221053%22%20cy=%221013%22%20r=%221080%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2312807a%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2312807a%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g2%22%20cx=%22585%22%20cy=%222532%22%20r=%221296%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%232a7fa3%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%232a7fa3%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22%23000000%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g0)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g1)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g2)%22/%3E%3C/svg%3E");
+  --wall-mono-light: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201170%202532%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id=%22g0%22%20cx=%22176%22%20cy=%22253%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%238e8e93%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%238e8e93%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g1%22%20cx=%221053%22%20cy=%22886%22%20r=%221080%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230a84ff%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230a84ff%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g2%22%20cx=%22644%22%20cy=%222532%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23aeaeb2%22%20stop-opacity=%220.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23aeaeb2%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22%23f2f2f7%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g0)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g1)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g2)%22/%3E%3C/svg%3E");
+  --wall-mono-dark: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201170%202532%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id=%22g0%22%20cx=%22176%22%20cy=%22253%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2348484a%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2348484a%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g1%22%20cx=%221053%22%20cy=%22886%22%20r=%221080%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230a4a99%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230a4a99%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22g2%22%20cx=%22644%22%20cy=%222532%22%20r=%221260%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%233a3a3c%22%20stop-opacity=%220.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%233a3a3c%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22%23000000%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g0)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g1)%22/%3E%3Crect%20width=%221170%22%20height=%222532%22%20fill=%22url(%23g2)%22/%3E%3C/svg%3E");
+}
+
+/* iOS + macOS chrome for mockups and device previews.
+   Usage: see ios-chrome.html. Colors follow the tokens (var(--label), etc.). */
+
+/* ---------- iPhone frame (393x852 logical points, iPhone 15/16/17 class) ---------- */
+.iphone { --w:393px; --h:852px; position:relative; width:calc(var(--w) + 24px); height:calc(var(--h) + 24px); padding:12px;
+  border-radius:68px; background:linear-gradient(145deg,#4a4a50,#18181b 55%,#2e2e33);
+  box-shadow:0 0 0 1.5px #5a5a60 inset, 0 40px 80px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.25); }
+.iphone .screen { position:relative; width:var(--w); height:var(--h); border-radius:56px; overflow:hidden; background:var(--bg); isolation:isolate;
+  padding-top:0; }
+.iphone::before,.iphone::after { content:""; position:absolute; width:4px; border-radius:2px; background:#3a3a3f; }
+.iphone::before { left:-3px; top:150px; height:34px; box-shadow:0 56px 0 #3a3a3f, 0 112px 0 #3a3a3f; }  /* action + volume */
+.iphone::after { right:-3px; top:200px; height:96px; }                                               /* side button */
+
+/* Dynamic Island */
+.island { position:absolute; z-index:100; top:11px; left:50%; width:126px; height:37px; transform:translateX(-50%); border-radius:999px; background:#000; }
+
+/* Status bar (54pt tall). Time left, indicators right, island centered. */
+.statusbar { position:absolute; z-index:90; top:0; left:0; right:0; height:54px; padding:18px 32px 0 40px; display:flex; justify-content:space-between; align-items:flex-start;
+  font:600 17px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif; letter-spacing:-.02em; color:var(--label); pointer-events:none; }
+.statusbar .right { display:flex; gap:6px; align-items:center; margin-top:1px; }
+.statusbar svg { height:12px; width:auto; fill:currentColor; }
+
+/* Home indicator */
+.home-indicator { position:absolute; z-index:90; bottom:8px; left:50%; width:136px; height:5px; transform:translateX(-50%); border-radius:3px; background:var(--label); opacity:.9; pointer-events:none; }
+
+/* Safe-area helpers inside .screen */
+.screen .safe-top { height:54px; }       /* below status bar / island */
+.screen .safe-bottom { height:34px; }    /* above home indicator */
+
+/* ---------- macOS window ---------- */
+.macwin { width:min(1000px,100%); height:640px; border-radius:26px; overflow:hidden; position:relative; background:var(--bg); isolation:isolate;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.25), 0 30px 80px rgba(0,0,0,.30), 0 6px 18px rgba(0,0,0,.18); }
+.traffic { position:absolute; z-index:50; top:18px; left:20px; display:flex; gap:8px; }
+.traffic i { width:12px; height:12px; border-radius:50%; box-shadow:inset 0 0 0 .5px rgba(0,0,0,.22); }
+.traffic i:nth-child(1){ background:#ff5f57; } .traffic i:nth-child(2){ background:#febc2e; } .traffic i:nth-child(3){ background:#28c840; }
+.macwin:not(:hover) .traffic.inactive i { background:#cfcfd2; }
+
+svg.i{width:22px;height:22px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+body{padding:32px;background:var(--bg)} h2{font:700 22px var(--font);margin:36px 0 14px} h2:first-of-type{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 6px 10px;border-radius:18px;background:var(--surface);color:var(--accent);font-size:11px} .cell span{color:var(--label-2)}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.wall{width:130px;height:280px;border-radius:22px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 .5px var(--separator)}
+.ai{width:150px;height:150px;border-radius:33px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.2)} .ai svg{width:100%;height:100%;display:block}
+.stage{padding:40px;border-radius:30px;background:var(--wall-aurora-light) center/cover}
+@media (prefers-color-scheme:dark){.stage{background:var(--wall-aurora-dark) center/cover}}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;font:500 13px var(--font);color:var(--label)}
+.inner{position:absolute;inset:0;padding-top:64px;background:var(--wall-aurora-light) center/cover;display:flex;flex-direction:column;gap:12px;padding-inline:18px;font:15px var(--font)}
+@media (prefers-color-scheme:dark){.inner{background:var(--wall-aurora-dark) center/cover}}
+.bubble{align-self:flex-end;background:var(--accent);color:#fff;padding:10px 15px;border-radius:22px 22px 8px 22px}
+.comp{position:absolute;left:14px;right:14px;bottom:30px;padding:8px 8px 8px 18px;border-radius:28px;display:flex;align-items:center;justify-content:space-between;color:var(--label-2)}
+.send{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center}
+.macbg{background:var(--wall-aurora-light) center/cover} @media (prefers-color-scheme:dark){.macbg{background:var(--wall-aurora-dark) center/cover}}
+.tb{position:absolute;top:60px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.tb .b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--accent)}
+.tb .t{padding:12px 20px;border-radius:999px;font-weight:600;font-size:15px}
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"/></symbol>
+<symbol id="i-ellipsis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+<symbol id="i-compose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18.5 3.5a1.8 1.8 0 0 1 2.5 2.5L12 15l-3.5 1 1-3.5z"/></symbol>
+<symbol id="i-thumbs-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1 6a2 2 0 0 1-2 1.7H7"/></symbol>
+<symbol id="i-thumbs-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 24) scale(1 -1)"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1 6a2 2 0 0 1-2 1.7H7"/></g></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></symbol>
+<symbol id="i-sidebar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a2 2 0 0 0 2.8 2.8l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+<symbol id="i-lightbulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2-3 2M13 15h4"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="i-document" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-paperclip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M3 17l5-4 4 3 3-2 6 4"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-tray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14l2-8h12l2 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 14h5l1 2h4l1-2h5"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+</svg>
+
+<h2>Icons (52)</h2><div class="grid"><div class="cell"><svg class="i"><use href="#i-send"/></svg><span>send</span></div><div class="cell"><svg class="i"><use href="#i-arrow-down"/></svg><span>arrow-down</span></div><div class="cell"><svg class="i"><use href="#i-plus"/></svg><span>plus</span></div><div class="cell"><svg class="i"><use href="#i-close"/></svg><span>close</span></div><div class="cell"><svg class="i"><use href="#i-check"/></svg><span>check</span></div><div class="cell"><svg class="i"><use href="#i-stop"/></svg><span>stop</span></div><div class="cell"><svg class="i"><use href="#i-refresh"/></svg><span>refresh</span></div><div class="cell"><svg class="i"><use href="#i-ellipsis"/></svg><span>ellipsis</span></div><div class="cell"><svg class="i"><use href="#i-copy"/></svg><span>copy</span></div><div class="cell"><svg class="i"><use href="#i-share"/></svg><span>share</span></div><div class="cell"><svg class="i"><use href="#i-trash"/></svg><span>trash</span></div><div class="cell"><svg class="i"><use href="#i-compose"/></svg><span>compose</span></div><div class="cell"><svg class="i"><use href="#i-thumbs-up"/></svg><span>thumbs-up</span></div><div class="cell"><svg class="i"><use href="#i-thumbs-down"/></svg><span>thumbs-down</span></div><div class="cell"><svg class="i"><use href="#i-chevron-right"/></svg><span>chevron-right</span></div><div class="cell"><svg class="i"><use href="#i-chevron-left"/></svg><span>chevron-left</span></div><div class="cell"><svg class="i"><use href="#i-chevron-down"/></svg><span>chevron-down</span></div><div class="cell"><svg class="i"><use href="#i-chevron-up"/></svg><span>chevron-up</span></div><div class="cell"><svg class="i"><use href="#i-sidebar"/></svg><span>sidebar</span></div><div class="cell"><svg class="i"><use href="#i-home"/></svg><span>home</span></div><div class="cell"><svg class="i"><use href="#i-list"/></svg><span>list</span></div><div class="cell"><svg class="i"><use href="#i-sliders"/></svg><span>sliders</span></div><div class="cell"><svg class="i"><use href="#i-sparkle"/></svg><span>sparkle</span></div><div class="cell"><svg class="i"><use href="#i-bolt"/></svg><span>bolt</span></div><div class="cell"><svg class="i"><use href="#i-wrench"/></svg><span>wrench</span></div><div class="cell"><svg class="i"><use href="#i-lightbulb"/></svg><span>lightbulb</span></div><div class="cell"><svg class="i"><use href="#i-terminal"/></svg><span>terminal</span></div><div class="cell"><svg class="i"><use href="#i-code"/></svg><span>code</span></div><div class="cell"><svg class="i"><use href="#i-globe"/></svg><span>globe</span></div><div class="cell"><svg class="i"><use href="#i-search"/></svg><span>search</span></div><div class="cell"><svg class="i"><use href="#i-document"/></svg><span>document</span></div><div class="cell"><svg class="i"><use href="#i-folder"/></svg><span>folder</span></div><div class="cell"><svg class="i"><use href="#i-link"/></svg><span>link</span></div><div class="cell"><svg class="i"><use href="#i-paperclip"/></svg><span>paperclip</span></div><div class="cell"><svg class="i"><use href="#i-photo"/></svg><span>photo</span></div><div class="cell"><svg class="i"><use href="#i-camera"/></svg><span>camera</span></div><div class="cell"><svg class="i"><use href="#i-mic"/></svg><span>mic</span></div><div class="cell"><svg class="i"><use href="#i-mail"/></svg><span>mail</span></div><div class="cell"><svg class="i"><use href="#i-calendar"/></svg><span>calendar</span></div><div class="cell"><svg class="i"><use href="#i-clock"/></svg><span>clock</span></div><div class="cell"><svg class="i"><use href="#i-tray"/></svg><span>tray</span></div><div class="cell"><svg class="i"><use href="#i-person"/></svg><span>person</span></div><div class="cell"><svg class="i"><use href="#i-star"/></svg><span>star</span></div><div class="cell"><svg class="i"><use href="#i-heart"/></svg><span>heart</span></div><div class="cell"><svg class="i"><use href="#i-info"/></svg><span>info</span></div><div class="cell"><svg class="i"><use href="#i-warning"/></svg><span>warning</span></div><div class="cell"><svg class="i"><use href="#i-check-circle"/></svg><span>check-circle</span></div><div class="cell"><svg class="i"><use href="#i-lock"/></svg><span>lock</span></div><div class="cell"><svg class="i"><use href="#i-eye"/></svg><span>eye</span></div><div class="cell"><svg class="i"><use href="#i-bell"/></svg><span>bell</span></div><div class="cell"><svg class="i"><use href="#i-sun"/></svg><span>sun</span></div><div class="cell"><svg class="i"><use href="#i-moon"/></svg><span>moon</span></div></div>
+<h2>Wallpapers</h2><div class="row">
+<div class="wall" style="background-image:var(--wall-aurora-light)"></div><div class="wall" style="background-image:var(--wall-aurora-dark)"></div><div class="wall" style="background-image:var(--wall-dusk-light)"></div><div class="wall" style="background-image:var(--wall-dusk-dark)"></div><div class="wall" style="background-image:var(--wall-mint-light)"></div><div class="wall" style="background-image:var(--wall-mint-dark)"></div><div class="wall" style="background-image:var(--wall-mono-light)"></div><div class="wall" style="background-image:var(--wall-mono-dark)"></div></div>
+<h2>App icon (light, dark, tinted)</h2><div class="row">
+<div class="ai"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0a64ff"/></linearGradient>
+<linearGradient id="gla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="1" stop-color="#ffffff" stop-opacity=".78"/></linearGradient>
+<linearGradient id="sheena" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="sha" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#000" flood-opacity=".28"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bga)"/>
+<ellipse cx="512" cy="40" rx="620" ry="400" fill="url(#sheena)"/>
+<g filter="url(#sha)"><path d="M512 190l82 222 222 82-222 82-82 222-82-222-222-82 222-82z" fill="url(#gla)" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/></g>
+<path d="M752 676l36 98 98 36-98 36-36 98-36-98-98-36 98-36z" fill="url(#gla)" opacity=".92"/>
+</svg>
+</div><div class="ai"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c34"/><stop offset="1" stop-color="#050507"/></linearGradient>
+<linearGradient id="glb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb8ff" stop-opacity="1"/><stop offset="1" stop-color="#7fb8ff" stop-opacity=".78"/></linearGradient>
+<linearGradient id="sheenb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="shb" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#000" flood-opacity=".28"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bgb)"/>
+<ellipse cx="512" cy="40" rx="620" ry="400" fill="url(#sheenb)"/>
+<g filter="url(#shb)"><path d="M512 190l82 222 222 82-222 82-82 222-82-222-222-82 222-82z" fill="url(#glb)" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/></g>
+<path d="M752 676l36 98 98 36-98 36-36 98-36-98-98-36 98-36z" fill="url(#glb)" opacity=".92"/>
+</svg>
+</div><div class="ai"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bgc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6b70"/><stop offset="1" stop-color="#2a2a2e"/></linearGradient>
+<linearGradient id="glc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="1" stop-color="#ffffff" stop-opacity=".78"/></linearGradient>
+<linearGradient id="sheenc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="shc" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#000" flood-opacity=".28"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bgc)"/>
+<ellipse cx="512" cy="40" rx="620" ry="400" fill="url(#sheenc)"/>
+<g filter="url(#shc)"><path d="M512 190l82 222 222 82-222 82-82 222-82-222-222-82 222-82z" fill="url(#glc)" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/></g>
+<path d="M752 676l36 98 98 36-98 36-36 98-36-98-98-36 98-36z" fill="url(#glc)" opacity=".92"/>
+</svg>
+</div></div>
+<h2>iPhone chrome + glass agent UI</h2>
+<div class="stage"><div class="row" style="justify-content:center">
+<div class="iphone"><div class="screen"><div class="island"></div>
+<div class="statusbar"><span>9:41</span><span class="right"><svg viewBox="0 0 18 12" aria-label="Cellular"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+<svg viewBox="0 0 17 12" aria-label="Wi-Fi"><path d="M8.5 2.2c2.3 0 4.4.9 6 2.4l1-1.1A10.4 10.4 0 0 0 8.5.6C5.700.6 3.200 1.700 1.500 3.500l1 1.100a8.800 8.800 0 0 1 6-2.400z"/><path d="M8.5 5.800c1.400 0 2.700.5 3.700 1.400l1-1.100a7.100 7.100 0 0 0-9.400 0l1 1.100c1-.9 2.300-1.400 3.700-1.400z"/><path d="M8.500 9.300c.7 0 1.300.3 1.800.7L8.500 12 6.700 10c.5-.4 1.100-.7 1.800-.7z"/></svg>
+<svg viewBox="0 0 27 12" aria-label="Battery"><rect x=".5" y=".5" width="22" height="11" rx="3.500" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="2.200"/><path d="M24 4v4c.8-.3 1.500-1.100 1.500-2S24.800 4.300 24 4z" opacity=".5"/></svg>
+</span></div>
+<div class="inner">
+ <div style="height:40px"></div>
+ <div class="bubble">Find a time for a team sync</div>
+ <div class="glass" style="border-radius:22px;padding:6px 16px">
+   <div style="display:flex;gap:10px;align-items:center;padding:11px 0;font-size:13px;color:var(--label-2)"><svg class="i"><use href="#i-calendar"/></svg><span style="flex:1;color:var(--label)">Reading calendar</span><span style="color:var(--green)"><svg class="i"><use href="#i-check"/></svg></span></div>
+   <div style="display:flex;gap:10px;align-items:center;padding:11px 0;font-size:13px;border-top:.5px solid var(--separator);color:var(--label-2)"><svg class="i"><use href="#i-search"/></svg><span style="flex:1;color:var(--label)">Finding a free slot</span><span style="color:var(--green)"><svg class="i"><use href="#i-check"/></svg></span></div>
+ </div>
+ <div>Thursday at 10:00 is free. Want me to add it?</div>
+</div>
+<div class="tb"><div class="b glass"><svg class="i"><use href="#i-sidebar"/></svg></div><div class="t glass">Assistant</div><div class="b glass"><svg class="i"><use href="#i-compose"/></svg></div></div>
+<div class="comp glass"><span>Message</span><div class="send"><svg class="i"><use href="#i-send"/></svg></div></div>
+<div class="home-indicator"></div></div></div>
+<div class="macwin" style="width:520px;height:400px;align-self:center"><div class="traffic"><i></i><i></i><i></i></div>
+<div class="macbg" style="position:absolute;inset:0"></div><div style="position:absolute;left:12px;top:12px;bottom:12px;width:150px;border-radius:18px;padding:46px 12px 12px;font-size:12px" class="glass">Plan my week<br><br><span style="color:var(--label-2)">Summarize notes</span></div></div>
+</div></div></body></html>

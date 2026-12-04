@@ -1,0 +1,114 @@
+/* Apple-style agent UI: design tokens (Liquid Glass era)
+   Light + dark. Dark applies via system preference unless data-theme="light",
+   or forced with data-theme="dark". Flat fallback: data-material="flat". */
+
+:root {
+  /* Type */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, "Helvetica Neue", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-caption: 12px; --fs-small: 13px; --fs-body: 15px; --fs-title3: 17px; --fs-title1: 28px; --fs-hero: 34px;
+
+  /* Color: light */
+  --bg: #f2f2f7;
+  --surface: #ffffff;                  /* opaque fallback for glass */
+  --surface-2: #f2f2f7;
+  --fill: rgba(120,120,128,0.14);      /* chips on content, hover, inset code */
+  --fill-strong: rgba(120,120,128,0.22);
+  --label: #000000;
+  --label-2: rgba(60,60,67,0.62);
+  --label-3: rgba(60,60,67,0.32);
+  --separator: rgba(60,60,67,0.16);
+  --accent: #007aff;
+  --accent-ink: #ffffff;
+  --green: #34c759; --orange: #ff9500; --red: #ff3b30;
+  --scrim: rgba(0,0,0,0.28);
+
+  /* Liquid Glass */
+  --glass: rgba(255,255,255,0.42);         /* regular: toolbar buttons, composer, cards */
+  --glass-strong: rgba(255,255,255,0.68);  /* sheets, sidebar, popovers: more legibility */
+  --glass-edge: rgba(255,255,255,0.90);    /* specular highlight along the top edge */
+  --glass-rim: rgba(255,255,255,0.40);     /* hairline rim around the whole shape */
+  --glass-shadow: 0 10px 30px rgba(40,60,120,0.14), 0 1px 3px rgba(0,0,0,0.06);
+  --glass-blur: blur(26px) saturate(180%);
+  /* Ambient wallpaper blobs (glass needs something to refract) */
+  --a1: rgba(10,132,255,0.36); --a2: rgba(191,90,242,0.26); --a3: rgba(48,209,200,0.28);
+
+  /* Shape: glass likes capsules and large concentric radii */
+  --r-control: 12px; --r-card: 22px; --r-bubble: 22px; --r-sheet: 34px; --r-pill: 999px;
+
+  /* Space (4pt grid) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --t-fast: 150ms; --t-med: 250ms; --t-sheet: 450ms;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+    --fill: rgba(120,120,128,0.26); --fill-strong: rgba(120,120,128,0.38);
+    --label: #ffffff; --label-2: rgba(235,235,245,0.62); --label-3: rgba(235,235,245,0.32);
+    --separator: rgba(255,255,255,0.12);
+    --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a;
+    --scrim: rgba(0,0,0,0.55);
+    --glass: rgba(70,70,78,0.34); --glass-strong: rgba(44,44,52,0.70);
+    --glass-edge: rgba(255,255,255,0.26); --glass-rim: rgba(255,255,255,0.08);
+    --glass-shadow: 0 10px 34px rgba(0,0,0,0.55);
+    --a1: rgba(10,132,255,0.30); --a2: rgba(191,90,242,0.22); --a3: rgba(48,209,200,0.16);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+  --fill: rgba(120,120,128,0.26); --fill-strong: rgba(120,120,128,0.38);
+  --label: #ffffff; --label-2: rgba(235,235,245,0.62); --label-3: rgba(235,235,245,0.32);
+  --separator: rgba(255,255,255,0.12);
+  --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a;
+  --scrim: rgba(0,0,0,0.55);
+  --glass: rgba(70,70,78,0.34); --glass-strong: rgba(44,44,52,0.70);
+  --glass-edge: rgba(255,255,255,0.26); --glass-rim: rgba(255,255,255,0.08);
+  --glass-shadow: 0 10px 34px rgba(0,0,0,0.55);
+  --a1: rgba(10,132,255,0.30); --a2: rgba(191,90,242,0.22); --a3: rgba(48,209,200,0.16);
+  color-scheme: dark;
+}
+
+/* ---- Glass recipe ---------------------------------------------------------
+   Four ingredients: translucent tint + backdrop blur/saturate + specular top
+   edge + soft shadow. Apply to the functional layer only. */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 .5px var(--glass-rim), var(--glass-shadow);
+}
+.glass-strong { background: var(--glass-strong); }
+
+/* Ambient wallpaper behind everything: <div class="ambient" aria-hidden="true"></div> as first child of body */
+.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at 12% 8%,  var(--a1), transparent 60%),
+    radial-gradient(55vmax 45vmax at 92% 28%, var(--a2), transparent 60%),
+    radial-gradient(60vmax 50vmax at 55% 105%, var(--a3), transparent 60%); }
+
+/* Always ship the fallbacks: glass must degrade to legible opaque surfaces */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-strong { background: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-strong { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ambient { display: none; }
+}
+:root[data-material="flat"] .glass, :root[data-material="flat"] .glass-strong {
+  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 var(--fs-body)/1.4 var(--font); letter-spacing: -0.01em; color: var(--label); background: var(--bg); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
