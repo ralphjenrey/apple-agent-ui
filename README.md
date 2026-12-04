@@ -4,6 +4,22 @@ An agent skill that teaches Claude and OpenAI Codex to build AI agent interfaces
 
 It covers chat UIs, copilots, tool-call timelines, thinking rows, plan checklists, approval sheets, command palettes and agent dashboards. It comes with a working HTML template, design tokens, spring animations, icons, wallpapers and accessibility fallbacks.
 
+![The included template: an agent plans a week, shows its thinking and tool calls, then asks for approval](https://raw.githubusercontent.com/ralphjenrey/apple-agent-ui/main/docs/screenshots/template-light.png)
+
+| Dark mode | iPhone |
+| --- | --- |
+| ![Template in dark mode](https://raw.githubusercontent.com/ralphjenrey/apple-agent-ui/main/docs/screenshots/template-dark.png) | <img src="https://raw.githubusercontent.com/ralphjenrey/apple-agent-ui/main/docs/screenshots/template-mobile.png" alt="Template on an iPhone-size screen with a bottom approval sheet" width="280"> |
+
+**Spring motion kit:** press, message-in, thinking shimmer, spinner-to-check, streaming text, agent glow and more.
+
+![Animation demo page](https://raw.githubusercontent.com/ralphjenrey/apple-agent-ui/main/docs/screenshots/animations-light.png)
+
+**Icons, wallpapers and app icon:**
+
+![52 icons, 8 wallpapers and the app icon in light, dark and tinted](https://raw.githubusercontent.com/ralphjenrey/apple-agent-ui/main/docs/screenshots/preview-dark.png)
+
+**Built with it:** [rjportfoliov5.vercel.app](https://rjportfoliov5.vercel.app), a portfolio with a Gemini-powered agent UI.
+
 ## Install
 
 Claude Code and OpenAI Codex:
