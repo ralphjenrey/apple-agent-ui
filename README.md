@@ -69,6 +69,28 @@ skill/apple-agent-ui/
     └── app-icon/            App icon in light, dark and tinted
 ```
 
+## Versions and releases
+
+Versions follow [Semantic Versioning](https://semver.org/). Every version has a [GitHub release](https://github.com/ralphjenrey/apple-agent-ui/releases) with notes and a `apple-agent-ui.skill` file, and [CHANGELOG.md](CHANGELOG.md) lists what changed.
+
+To release a new version:
+
+1. Add your notes under `## Unreleased` at the top of `CHANGELOG.md`.
+2. Bump the version. This renames `Unreleased` to the new version, then commits and tags:
+   ```bash
+   npm version patch   # fixes: 1.0.0 → 1.0.1
+   npm version minor   # new features: 1.0.0 → 1.1.0
+   npm version major   # breaking changes: 1.0.0 → 2.0.0
+   ```
+3. Push the commit and tag:
+   ```bash
+   git push --follow-tags
+   ```
+
+The [Release workflow](.github/workflows/release.yml) then checks that the tag matches `package.json`, runs `npm run check`, builds `apple-agent-ui.skill` and creates the GitHub release from the changelog.
+
+npm publishing from the workflow is off by default. To turn it on, add the workflow as a trusted publisher on npmjs.com (package Settings → Trusted publishing → GitHub Actions, workflow `release.yml`), then set the repository variable `NPM_PUBLISH` to `true`. Until then, publish by hand with `npm publish`.
+
 ## License
 
 MIT © Ralph Jenrey Loquellano. Apple, iOS, macOS and Liquid Glass are trademarks of Apple Inc. This project isn’t affiliated with or endorsed by Apple.

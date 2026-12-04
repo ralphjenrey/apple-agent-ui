@@ -1,0 +1,72 @@
+name: Release
+
+# Push a version tag (made by `npm version`) to publish a release:
+#   npm version patch && git push --follow-tags
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # npm trusted publishing and provenance
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check the tag matches package.json
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $v"
+            exit 1
+          fi
+
+      - name: Run checks
+        run: npm run check
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          awk -v v="$v" '/^## /{ if (f) exit; if ($2 == v) { f = 1; next } } f' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for $v"
+            exit 1
+          fi
+          {
+            echo
+            echo "**Install:** see the [README](https://github.com/$GITHUB_REPOSITORY#install)."
+            echo "**Claude.ai:** upload \`apple-agent-ui.skill\` below in Settings → Capabilities → Skills."
+          } >> notes.md
+
+      - name: Build apple-agent-ui.skill
+        run: |
+          cd skill && zip -qrX ../apple-agent-ui.skill apple-agent-ui -x '*.DS_Store'
+
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" apple-agent-ui.skill --clobber
+          else
+            pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
+            gh release create "$GITHUB_REF_NAME" apple-agent-ui.skill --verify-tag $pre \
+              --title "$GITHUB_REF_NAME" --notes-file notes.md
+          fi
+
+      # Off until you turn it on: set the repository variable NPM_PUBLISH to true
+      # after adding this workflow as a trusted publisher on npmjs.com.
+      - name: Publish to npm
+        if: vars.NPM_PUBLISH == 'true'
+        run: |
+          npm install -g npm@latest
+          tag=latest; case "$GITHUB_REF_NAME" in *-*) tag=next;; esac
+          npm publish --provenance --access public --tag "$tag"

@@ -6,10 +6,16 @@
   "bin": {
     "apple-agent-ui": "bin/cli.js"
   },
+  "scripts": {
+    "check": "node --check bin/cli.js && node --check scripts/version.mjs && node -e \"const s=require('fs').readFileSync('skill/apple-agent-ui/SKILL.md','utf8');if(!/^---\\nname: apple-agent-ui\\ndescription: .+\\n---/.test(s))throw new Error('SKILL.md frontmatter is missing name or description')\"",
+    "version": "node scripts/version.mjs && git add CHANGELOG.md",
+    "prepublishOnly": "npm run check"
+  },
   "files": [
     "bin",
     "skill",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
